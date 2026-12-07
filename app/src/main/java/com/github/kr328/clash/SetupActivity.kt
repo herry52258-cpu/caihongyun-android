@@ -36,7 +36,7 @@ class SetupActivity : AppCompatActivity() {
         const val KEY_SUBSCRIPTION_URL = "subscription_url"
         const val KEY_AUTH_TOKEN = "auth_token"
         // 关于页 / 登录页展示的版本。发版时和 build.gradle 的 versionName 一起改。
-        const val APP_VERSION = "2.11.42"
+        const val APP_VERSION = "2.11.43"
         const val XBOARD_HOST = "caihongmao.org"
         const val XBOARD_BASE = "https://$XBOARD_HOST"
         // 新面板入口，按这个顺序逐个试。优先走 api.531069.xyz 国内优化反代，其余作备用。只写域名。

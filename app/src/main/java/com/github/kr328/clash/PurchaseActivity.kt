@@ -25,7 +25,8 @@ class PurchaseActivity : AppCompatActivity() {
 
     data class PlanItem(val id: Int, val name: String, val content: String,
                         val price: Int, val period: String, val periodLabel: String,
-                        val origPrice: Int? = null)
+                        val origPrice: Int? = null,
+                        val transferEnable: Int = 0, val deviceLimit: Int = 0)
     data class PayItem(val id: Int, val name: String)
 
     private val density by lazy { resources.displayMetrics.density }
@@ -35,8 +36,10 @@ class PurchaseActivity : AppCompatActivity() {
     private val plans = ArrayList<PlanItem>()
     private val payments = ArrayList<PayItem>()
     private var selected: PlanItem? = null
+    private var planFilter: String = "all"
 
     private lateinit var heroSub: TextView
+    private lateinit var filterBox: LinearLayout
     private lateinit var planBox: LinearLayout
     private lateinit var ctaBtn: TextView
     // key 用「套餐ID+周期」唯一标识：同一套餐的月/年/2年共用同一 id，若只用 id 会互相覆盖、导致选中框错位
@@ -121,7 +124,13 @@ class PurchaseActivity : AppCompatActivity() {
         ben.addView(benR, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         body.addView(ben)
 
-        // plan container
+        // filter bar & plan container
+        filterBox = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, dp(4))
+            visibility = View.GONE
+        }
+        body.addView(filterBox)
         planBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, 0) }
         body.addView(planBox)
 
@@ -141,29 +150,85 @@ class PurchaseActivity : AppCompatActivity() {
         return root
     }
 
+    private fun renderFilterBar() {
+        filterBox.removeAllViews()
+        val hasOnetime = plans.any { it.period == "onetime_price" }
+        val hasRecurring = plans.any { it.period != "onetime_price" }
+        if (!hasOnetime || !hasRecurring) {
+            filterBox.visibility = View.GONE
+            return
+        }
+        filterBox.visibility = View.VISIBLE
+        val tabs = listOf("all" to "全部套餐", "recurring" to "按周期", "onetime" to "不限时流量")
+        tabs.forEachIndexed { idx, (key, title) ->
+            val active = planFilter == key
+            val btn = TextView(this).apply {
+                text = title
+                textSize = 12.5f
+                gravity = Gravity.CENTER
+                setTextColor(if (active) Color.WHITE else Color.parseColor("#b9b1d4"))
+                if (active) setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = if (active) pill(999, intArrayOf(0xFFe040fb.toInt(), 0xFF7c4dff.toInt()))
+                    else rounded(0x12FFFFFF, 999, 1, 0x22FFFFFF)
+                setOnClickListener {
+                    planFilter = key
+                    renderPlans()
+                }
+            }
+            val lp = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
+                if (idx > 0) leftMargin = dp(8)
+            }
+            filterBox.addView(btn, lp)
+        }
+    }
+
     private fun renderPlans() {
+        renderFilterBar()
         planBox.removeAllViews(); cards.clear()
-        for (p in plans) {
+        val visible = when (planFilter) {
+            "onetime" -> plans.filter { it.period == "onetime_price" }
+            "recurring" -> plans.filter { it.period != "onetime_price" }
+            else -> plans
+        }
+        for (p in visible) {
             val card = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.VERTICAL
                 setPadding(dp(15), dp(14), dp(15), dp(14))
                 setOnClickListener { select(p) }
             }
+            val top = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            }
             val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
             left.addView(tv(p.name, 16f, Color.WHITE, true))
-            left.addView(tv(p.content, 11.5f, Color.parseColor("#9b93b8")).apply { setPadding(0, dp(3), 0, 0) })
-            card.addView(left, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            val meta = ArrayList<String>()
+            if (p.transferEnable > 0) {
+                meta.add(if (p.period == "onetime_price") "⏰ 不限时 ${p.transferEnable}GB" else "📦 每月 ${p.transferEnable}GB")
+            }
+            meta.add(if (p.deviceLimit > 0) "📱 限 ${p.deviceLimit} 台设备" else "📱 不限设备")
+            left.addView(tv(meta.joinToString(" · "), 12f, Color.parseColor("#cfc7e6")).apply {
+                setPadding(0, dp(4), 0, 0)
+            })
+            top.addView(left, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.END }
             if (p.origPrice != null) right.addView(tv(yuan(p.origPrice), 12f, Color.parseColor("#7a7490")).apply {
                 paintFlags = paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG; gravity = Gravity.END
             })
             right.addView(tv("${yuan(p.price)} ${p.periodLabel}", 19f, Color.WHITE, true).apply { gravity = Gravity.END })
-            card.addView(right, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+            top.addView(right, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+            card.addView(top, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            if (p.content.isNotEmpty()) {
+                card.addView(tv(p.content, 11.5f, Color.parseColor("#aba3c8")).apply {
+                    setPadding(0, dp(8), 0, 0)
+                    setLineSpacing(dp(3).toFloat(), 1.0f)
+                }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            }
             planBox.addView(card, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(11) })
             cards["${p.id}-${p.period}"] = card
         }
-        // default select recommended (year) or first
-        selected = plans.firstOrNull { it.period == "year_price" } ?: plans.firstOrNull()
+        val keepSelected = selected?.let { cur -> visible.firstOrNull { it.id == cur.id && it.period == cur.period } }
+        selected = keepSelected ?: visible.firstOrNull { it.period == "year_price" } ?: visible.firstOrNull()
         selected?.let { select(it) }
     }
 
@@ -211,10 +276,14 @@ class PurchaseActivity : AppCompatActivity() {
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
             if (o.optInt("show", 1) == 0) continue
-            val id = o.getInt("id"); val name = o.optString("name"); val content = o.optString("content").take(40)
+            val id = o.getInt("id")
+            val name = o.optString("name")
+            val content = o.optString("content").replace(Regex("<[^>]+>"), "").trim()
+            val transferEnable = o.optInt("transfer_enable", 0)
+            val deviceLimit = if (o.isNull("device_limit")) 0 else o.optInt("device_limit", 0)
             val periods = listOf(
                 "month_price" to "/月", "quarter_price" to "/季", "half_year_price" to "/半年",
-                "year_price" to "/年", "two_year_price" to "/2年", "three_year_price" to "/3年", "onetime_price" to "/永久"
+                "year_price" to "/年", "two_year_price" to "/2年", "three_year_price" to "/3年", "onetime_price" to "/不限时"
             )
             // 阶梯套餐一个 plan 有多个周期价，每个非零周期都生成一张卡(不能 break)
             for ((key, label) in periods) {
@@ -222,7 +291,7 @@ class PurchaseActivity : AppCompatActivity() {
                     val price = o.getInt(key)
                     if (price <= 0) continue
                     val orig = if (key == "onetime_price" && price == 99900) 199900 else null
-                    plans.add(PlanItem(id, name, content, price, key, label, orig))
+                    plans.add(PlanItem(id, name, content, price, key, label, orig, transferEnable, deviceLimit))
                 }
             }
         }
@@ -247,10 +316,14 @@ class PurchaseActivity : AppCompatActivity() {
             val expired = d.optLong("expired_at", 0)
             val remainG = if (total > 0) "%.2f".format((total - used).coerceAtLeast(0) / 1073741824.0) else "-"
             val totalG = if (total > 0) (total / 1073741824) else 0
-            val exp = if (expired > 0) {
-                val days = ((expired - System.currentTimeMillis() / 1000) / 86400)
-                if (days > 3650) "永久有效" else "剩 $days 天"
-            } else "未开通"
+            val exp = when {
+                expired > 0 -> {
+                    val days = ((expired - System.currentTimeMillis() / 1000) / 86400)
+                    if (days > 3650) "永久有效" else "剩 $days 天"
+                }
+                total > 0 -> "不限时有效"
+                else -> "未开通"
+            }
             heroSub.text = "$exp · 剩余 ${remainG}G / ${totalG}G · 升级享更多流量"
         } catch (_: Exception) { heroSub.text = "开通会员享不限速专线 · 全平台可用" }
     }

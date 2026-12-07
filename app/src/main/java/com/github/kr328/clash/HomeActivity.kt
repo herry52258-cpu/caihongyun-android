@@ -150,9 +150,9 @@ class HomeActivity : AppCompatActivity() {
                             else "⚠️ 流量已用完 · 升级/续费解锁不限速"
                         maybeShowExpiredPrompt(trial = isTrial, trafficUsedUp = true)
                     }
-                    // 永久会员（买断套餐 expired_at 为空但有 plan，流量未用完）
+                    // 不限时流量包（expired_at 为空但有有效套餐，流量未用完）
                     expired == 0L && planId > 0 -> {
-                        subStatus.text = "👑 永久会员 · 剩 $remainDisplay 流量"
+                        subStatus.text = "⏰ 不限时流量 · 剩 $remainDisplay 流量"
                     }
                     // 体验中：倒计时 + 剩余流量
                     isTrial -> {
