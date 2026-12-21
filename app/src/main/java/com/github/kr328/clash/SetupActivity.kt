@@ -36,54 +36,38 @@ class SetupActivity : AppCompatActivity() {
         const val KEY_SUBSCRIPTION_URL = "subscription_url"
         const val KEY_AUTH_TOKEN = "auth_token"
         // 关于页 / 登录页展示的版本。发版时和 build.gradle 的 versionName 一起改。
-        const val APP_VERSION = "2.11.43"
-        const val XBOARD_HOST = "caihongmao.org"
+        const val APP_VERSION = "2.11.44"
+        const val XBOARD_HOST = "w3.yuntanlu.com"
         const val XBOARD_BASE = "https://$XBOARD_HOST"
-        // 新面板入口，按这个顺序逐个试。优先走 api.531069.xyz 国内优化反代，其余作备用。只写域名。
+        // 新面板入口，按这个顺序逐个试。优先走当前国内三网全通的 w3.yuntanlu.com，其余作备用。只写域名。
         val NEW_PANEL_HOSTS = listOf(
-            "api.531069.xyz",
-            "531069.xyz",
-            "nlogin.lianjieni.com",
-            "np1.lianjieni.com",
-            "login.lianjieni.com",
-            "np2.lianjieni.com",
-        )
-        // 四个新入口都失败后才回退。这些旧地址在国内已被封，只作兜底。
-        val OLD_PANEL_HOSTS = listOf(
-            "p1.yuntanlu.com",
-            "p2.yuntanlu.com",
-            "w1.yuntanlu.com",
-            "w2.yuntanlu.com",
             "w3.yuntanlu.com",
+            "w2.yuntanlu.com",
+            "w1.yuntanlu.com",
+        )
+        // 新入口都失败后才回退。这些旧地址仅作兜底。
+        val OLD_PANEL_HOSTS = listOf(
+            "p2.yuntanlu.com",
+            "api.531069.xyz",
         )
         // 注册、忘记密码、邀请链接不使用 p1。
         val WEB_PANEL_HOSTS = NEW_PANEL_HOSTS + OLD_PANEL_HOSTS.filter { it != "p1.yuntanlu.com" }
-        const val XBOARD_PANEL_DOMAIN = "api.531069.xyz"
+        const val XBOARD_PANEL_DOMAIN = "w3.yuntanlu.com"
         private const val KEY_PREFERRED_PANEL = "preferred_panel_host"
         private const val CONNECT_TIMEOUT_MS = 1500
         private const val READ_TIMEOUT_MS = 3500
 
-        // 检查更新：先新面板（这些域名上有 /version.json），再下载站，最后旧地址。
+        // 检查更新：先下载站，再新面板，最后备用下载站。
         val VERSION_JSON_BASES = listOf(
-            "https://api.531069.xyz",
-            "https://531069.xyz",
-            "https://nlogin.lianjieni.com",
-            "https://np1.lianjieni.com",
-            "https://login.lianjieni.com",
-            "https://np2.lianjieni.com",
             "https://down.yuntanlu.com",
-            "https://ndl.lianjieni.com",
-            "https://p2.yuntanlu.com",
-            "https://w1.yuntanlu.com",
-            "https://w2.yuntanlu.com",
             "https://w3.yuntanlu.com",
+            "https://w2.yuntanlu.com",
             "https://dl.yuntanlu.com",
-            "https://p1.yuntanlu.com",
+            "https://w1.yuntanlu.com",
         )
-        // 下载站：down → ndl，dl 兜底。
+        // 下载站：down 优先，dl 兜底。
         val DOWNLOAD_BASES = listOf(
             "https://down.yuntanlu.com",
-            "https://ndl.lianjieni.com",
             "https://dl.yuntanlu.com",
         )
         const val DOWNLOAD_PAGE = "https://down.yuntanlu.com"
