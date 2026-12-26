@@ -150,7 +150,7 @@ object Updater {
                 } else {
                     AlertDialog.Builder(activity)
                         .setTitle("更新失败")
-                        .setMessage("下载失败：${lastErr?.message ?: "网络异常"}。可稍后重试，或到 down.yuntanlu.com 手动下载（打不开再用 dl.yuntanlu.com）。")
+                        .setMessage("下载失败：${lastErr?.message ?: "网络异常"}。可稍后重试，或到 down.jhfduysbakqozm.cfd 手动下载（打不开再用 dl.jhfduysbakqozm.cfd）。")
                         .setPositiveButton("知道了", null)
                         .show()
                 }
@@ -202,7 +202,7 @@ object Updater {
         } catch (e: Exception) {
             AlertDialog.Builder(activity)
                 .setTitle("无法启动安装")
-                .setMessage("请到 down.yuntanlu.com 手动下载安装。")
+                .setMessage("请到 down.jhfduysbakqozm.cfd 手动下载安装。")
                 .setPositiveButton("知道了", null)
                 .show()
         }
