@@ -468,7 +468,7 @@ class HomeActivity : AppCompatActivity() {
             addView(refreshBtn, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(8) })
         }
         val status = TextView(this).apply {
-            text = "未连接也可以刷新，当前连接不会被断开"
+            text = "刷新时会自动短暂断开旧连接，确保拉取最新线路"
             setTextColor(Color.parseColor("#888888"))
             textSize = 12f
             setPadding(0, dp(8), 0, dp(4))
@@ -537,8 +537,19 @@ class HomeActivity : AppCompatActivity() {
             refreshBtn.text = "刷新中…"
             progress.visibility = View.VISIBLE
             status.setTextColor(Color.parseColor("#888888"))
-            status.text = "正在重新拉取订阅…"
+            val wasConnected = Remote.broadcasts.clashRunning
+            status.text = if (wasConnected) "正在断开旧连接并拉取最新线路…" else "正在重新拉取订阅…"
             lifecycleScope.launch {
+                if (wasConnected) {
+                    stopClashService()
+                    connecting = false
+                    var waited = 0
+                    while (Remote.broadcasts.clashRunning && waited < 2500) {
+                        kotlinx.coroutines.delay(150)
+                        waited += 150
+                    }
+                    kotlinx.coroutines.delay(200)
+                }
                 val result = try {
                     LineRefresh.refresh(this@HomeActivity)
                 } catch (e: Exception) {
@@ -546,6 +557,15 @@ class HomeActivity : AppCompatActivity() {
                     LineRefresh.Result(false, 0, "刷新失败：请稍后重试")
                 }
                 if (isDestroyed) return@launch
+                var finalMsg = result.message
+                if (result.ok && wasConnected) {
+                    kotlinx.coroutines.delay(250)
+                    connecting = true
+                    connectStartAt = System.currentTimeMillis()
+                    val req = startClashService()
+                    if (req != null) vpnPermission.launch(req)
+                    finalMsg = "${result.message}，已自动重连"
+                }
                 refreshBtn.isEnabled = true
                 refreshBtn.alpha = 1f
                 refreshBtn.text = "🔄 刷新线路"
@@ -553,8 +573,8 @@ class HomeActivity : AppCompatActivity() {
                 status.setTextColor(
                     if (result.ok) Color.parseColor("#1b8a4a") else Color.parseColor("#d32f2f")
                 )
-                status.text = result.message
-                Toast.makeText(this@HomeActivity, result.message, Toast.LENGTH_LONG).show()
+                status.text = finalMsg
+                Toast.makeText(this@HomeActivity, finalMsg, Toast.LENGTH_LONG).show()
                 if (dialog.isShowing) reload()
             }
         }

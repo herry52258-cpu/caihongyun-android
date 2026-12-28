@@ -36,14 +36,14 @@ class SetupActivity : AppCompatActivity() {
         const val KEY_SUBSCRIPTION_URL = "subscription_url"
         const val KEY_AUTH_TOKEN = "auth_token"
         // 关于页 / 登录页展示的版本。发版时和 build.gradle 的 versionName 一起改。
-        const val APP_VERSION = "2.11.45"
+        const val APP_VERSION = "2.11.46"
         const val XBOARD_HOST = "w1.qzvxkmtpralwne.cfd"
         const val XBOARD_BASE = "https://$XBOARD_HOST"
         // 新面板入口，按这个顺序逐个试。优先走独立隔离的登录接口域 qzvxkmtpralwne.cfd，其余作备用。只写域名。
         val NEW_PANEL_HOSTS = listOf(
             "w1.qzvxkmtpralwne.cfd",
-            "w2.qzvxkmtpralwne.cfd",
             "w3.qzvxkmtpralwne.cfd",
+            "w2.qzvxkmtpralwne.cfd",
         )
         // 新入口都失败后才回退。这些旧地址仅作兜底。
         val OLD_PANEL_HOSTS = listOf(
@@ -60,10 +60,10 @@ class SetupActivity : AppCompatActivity() {
         // 检查更新：先下载站，再新面板，最后备用下载站。
         val VERSION_JSON_BASES = listOf(
             "https://down.jhfduysbakqozm.cfd",
-            "https://w1.qzvxkmtpralwne.cfd",
-            "https://w2.qzvxkmtpralwne.cfd",
             "https://dl.jhfduysbakqozm.cfd",
+            "https://w1.qzvxkmtpralwne.cfd",
             "https://w3.qzvxkmtpralwne.cfd",
+            "https://w2.qzvxkmtpralwne.cfd",
         )
         // 下载站：down 优先，dl 兜底。
         val DOWNLOAD_BASES = listOf(
